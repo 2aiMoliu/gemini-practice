@@ -12,6 +12,8 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
+    // Bun's types (bun:test) for the test files beside the code they test.
+    "types": ["bun", "node"],
     "incremental": true,
     "plugins": [
       {

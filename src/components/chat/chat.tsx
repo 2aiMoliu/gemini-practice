@@ -1,12 +1,50 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChat } from "@ai-sdk/react";
 import type { ChatMessage } from "@/lib/chat-types";
-import type { ModelConfig } from "@/lib/model";
+import {
+  listingFailedFor,
+  reconcileSelection,
+  type ModelCatalog,
+  type ModelConfig,
+} from "@/lib/model-catalog";
 import { Composer } from "./composer";
 import { Conversation } from "./conversation";
 import { Footer } from "./footer";
+
+/** Where the visitor's pick is kept, so it survives the next visit. */
+const SELECTION_KEY = "agent-chat.model";
+
+/** Tells this tab that the pick changed; the `storage` event tells the others. */
+const SELECTION_EVENT = "agent-chat:model";
+
+function subscribeToSelection(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(SELECTION_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(SELECTION_EVENT, onChange);
+  };
+}
+
+/** The raw stored value. A string, so the snapshot is stable between renders. */
+function readStoredSelection(): string | null {
+  return localStorage.getItem(SELECTION_KEY);
+}
+
+function storeSelection(selection: ModelConfig) {
+  localStorage.setItem(SELECTION_KEY, JSON.stringify(selection));
+  window.dispatchEvent(new Event(SELECTION_EVENT));
+}
+
+function parseStoredSelection(raw: string | null): unknown {
+  try {
+    return JSON.parse(raw ?? "null");
+  } catch {
+    return null;
+  }
+}
 
 /** Keep the view at the latest line, unless the reader has scrolled up. */
 function useStickToEnd(deps: unknown[]) {
@@ -32,20 +70,44 @@ function useStickToEnd(deps: unknown[]) {
   return endRef;
 }
 
-export function Chat({ model }: { model: ModelConfig | null }) {
+export function Chat({ catalog }: { catalog: ModelCatalog }) {
   const { messages, sendMessage, stop, status, error, clearError, setMessages } =
     useChat<ChatMessage>();
   const [input, setInput] = useState("");
+  // The Model the next Run uses: the stored pick, or the default when the pick
+  // left the Model catalog or its Provider lost its key.
+  const stored = useSyncExternalStore(subscribeToSelection, readStoredSelection, () => null);
+  const selection = useMemo(
+    () => reconcileSelection(parseStoredSelection(stored), catalog),
+    [stored, catalog],
+  );
   const running = status === "submitted" || status === "streaming";
   const empty = messages.length === 0;
 
   const endRef = useStickToEnd([messages, error]);
 
+  // A stale stored pick is replaced by what it resolved to, the default. Two
+  // guards: on the first render the snapshot is still the server's null, and
+  // nothing must be written then; and a failed listing offers the default
+  // alone, which is no proof the pick is gone.
+  useEffect(() => {
+    if (
+      selection &&
+      stored !== null &&
+      !listingFailedFor(catalog, selection.provider) &&
+      stored !== JSON.stringify(selection)
+    ) {
+      storeSelection(selection);
+    }
+  }, [selection, stored, catalog]);
+
   function send() {
     const text = input.trim();
     if (text === "" || running) return;
     clearError();
-    void sendMessage({ text });
+    // The picked Model rides with the Run. It applies from this Run on; one in
+    // flight keeps the Model it started with.
+    void sendMessage({ text }, { body: { model: selection } });
     setInput("");
   }
 
@@ -79,7 +141,13 @@ export function Chat({ model }: { model: ModelConfig | null }) {
       {/* Nothing said yet: equal space above and below the writing line. */}
       {empty && <div aria-hidden className="flex-1" />}
 
-      <Footer model={model} canReset={!empty} onReset={reset} />
+      <Footer
+        catalog={catalog}
+        selection={selection}
+        onSelect={storeSelection}
+        canReset={!empty}
+        onReset={reset}
+      />
       <div ref={endRef} />
     </div>
   );

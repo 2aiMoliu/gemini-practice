@@ -12,7 +12,11 @@ Stack: Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS 4, Vercel AI S
 
 ## Provider and model
 
-The server picks the **Provider** from the keys in the environment. The status line under the composer names the active Provider and Model.
+The server picks the **Provider** from the keys in the environment. The status line under the composer is the **model picker**: it names the active Provider and Model, and pressed, opens the Model catalog above it.
+
+The catalog comes from the Providers themselves, fetched when the page loads and cached for an hour. Each usable Provider is a group: its default first, then its Models. OpenRouter offers the models marked `:free` (zero price alone is not enough: the router and music models are zero-priced too). Google offers the models that support `generateContent`. A listing that fails or times out leaves that Provider's default alone, so chat never waits on it.
+
+The pick is kept in the browser (`localStorage`). It applies from the next Run and rides with each Run's request body (`model`). A Run in flight keeps the Model it started with. A stored pick whose Model left the catalog, or whose Provider lost its key, falls back to the default. A pick the server cannot serve fails that Run with an error Message that names the missing key; nothing falls back silently.
 
 | Key present          | Provider   | Default model                       |
 | -------------------- | ---------- | ----------------------------------- |
@@ -24,7 +28,7 @@ The server picks the **Provider** from the keys in the environment. The status l
 Optional overrides:
 
 - `AI_PROVIDER`: `google` or `openrouter`. Needed only when both keys are set.
-- `MODEL_ID`: any model id of the active Provider, for example `google/gemini-3.8-flash` or `anthropic/claude-sonnet-4.5` on OpenRouter.
+- `MODEL_ID`: any model id of the active Provider, for example `gemini-3.8-flash` on google (no prefix: the Gemini API takes the bare id) or `anthropic/claude-sonnet-4.5` on OpenRouter. It is the entry the picker starts on when the visitor has not picked a Model. It applies to the active Provider alone.
 
 Notes from testing:
 
@@ -34,6 +38,7 @@ Notes from testing:
 ## What this slice does
 
 - One Conversation per page load, kept in memory. The compose icon starts a new one.
+- The status line is the model picker: the Provider's catalog, grouped by Provider and, where ids name one, by author (the prefix before the slash). Keyboard: Enter, Space or an arrow opens, arrows, Home and End move, Enter or Space picks, Escape or Tab closes.
 - The Agent loop runs in `src/app/api/chat/route.ts`, with a limit of 8 model steps per Run.
 - One demo tool, `get_current_time`, proves the loop: model step → tool call → tool result → model step.
 - A tool that fails returns its error to the Agent as the tool result. The Agent can recover or explain.
@@ -47,7 +52,7 @@ Notes from testing:
 
 ## Not in this slice
 
-Database and stored history, conversation list, auth, syntax highlighting, custom catalog components, interactive UI blocks (`on.press` actions routed to Tools, state binding sent back to the server).
+Database and stored history, conversation list, auth, syntax highlighting, custom catalog components, interactive UI blocks (`on.press` actions routed to Tools, state binding sent back to the server). Also not here: recording on each Message which Model made it, and a search field in the picker.
 
 ## Layout
 
@@ -56,10 +61,11 @@ src/
   app/
     api/chat/route.ts       Agent loop: model, system prompt, tools, stream
     page.tsx                Resolves the active model at request time, renders Chat
-    design-preview/         Dev only: every state with fixed content, for design review
+    design-preview/         Dev only: every state with fixed content, for design review; /picker is the open picker
   lib/
     catalog.ts              Component catalog the Agent may use (server-safe)
-    model.ts                Provider and model resolution from the environment
+    model-catalog.ts        Model catalog: the free and chat rules, assembly, a stored pick reconciled. Pure, shared by server and client
+    model.ts                Server: Provider and Model resolution, the cached Provider listings
     tools.ts                Tools
     chat-types.ts           Message type shared by server and client
   components/chat/
@@ -71,7 +77,8 @@ src/
     registry.ts             React implementations of the catalog (client only)
     composer.tsx            The writing line: textarea, Stop, Send
     placeholder.tsx         What the empty line is for, in twelve languages
-    footer.tsx              Status line and New chat
+    footer.tsx              Status line (the model picker) and New chat
+    model-picker.tsx        The status line as a listbox of the Model catalog
     icon-button.tsx         An icon-only control
     markdown.tsx            Markdown renderer
 scripts/
@@ -86,6 +93,7 @@ scripts/
 | `bun check`                    | Type check (app)                                   |
 | `bunx tsc -p scripts/tsconfig` | Type check (scripts, with Bun types)               |
 | `bun run lint`                 | ESLint                                             |
+| `bun test`                     | Unit tests (bun:test), beside the code they test   |
 | `bun run build`                | Production build                                   |
 | `bun run start`                | Production server                                  |
 | `bun run design:snapshot`      | Snapshot a page for design review, see design.md   |

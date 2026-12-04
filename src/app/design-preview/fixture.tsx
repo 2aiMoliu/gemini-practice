@@ -3,7 +3,13 @@
 // Temporary fixture content for design review. Shows every state with fixed content.
 import { useState } from "react";
 import type { ChatMessage } from "@/lib/chat-types";
-import type { ModelConfig } from "@/lib/model";
+import {
+  assembleModelCatalog,
+  freeOpenRouterModels,
+  type ModelCatalog,
+  type ModelConfig,
+} from "@/lib/model-catalog";
+import openRouterListing from "@/lib/__fixtures__/openrouter-models.json";
 import { Composer } from "@/components/chat/composer";
 import { Conversation } from "@/components/chat/conversation";
 import { Footer } from "@/components/chat/footer";
@@ -109,9 +115,19 @@ const MESSAGES: ChatMessage[] = [
   },
 ];
 
-const MODEL: ModelConfig = { provider: "openrouter", modelId: "openrouter/free" };
+// Both Providers usable: Google's listing as the API returns it, OpenRouter's
+// as recorded in the fixture.
+const CATALOG: ModelCatalog = assembleModelCatalog({
+  usable: ["google", "openrouter"],
+  defaults: { google: "gemini-3.8-flash", openrouter: "openrouter/free" },
+  listed: {
+    google: ["gemini-3.8-flash", "gemini-3.8-pro-preview", "gemini-embedding-001"],
+    openrouter: freeOpenRouterModels(openRouterListing.data),
+  },
+});
+const SELECTION: ModelConfig = { provider: "openrouter", modelId: "openrouter/free" };
 
-export function Fixture({ empty }: { empty: boolean }) {
+export function Fixture({ empty, pickerOpen = false }: { empty: boolean; pickerOpen?: boolean }) {
   const [value, setValue] = useState("");
 
   if (empty) {
@@ -120,7 +136,14 @@ export function Fixture({ empty }: { empty: boolean }) {
         <div aria-hidden className="flex-1" />
         <Composer value={value} running={false} onChange={setValue} onSend={() => {}} onStop={() => {}} />
         <div aria-hidden className="flex-1" />
-        <Footer model={MODEL} canReset={false} onReset={() => {}} />
+        <Footer
+          catalog={CATALOG}
+          selection={SELECTION}
+          onSelect={() => {}}
+          pickerOpen={pickerOpen}
+          canReset={false}
+          onReset={() => {}}
+        />
         <div />
       </div>
     );
@@ -136,7 +159,7 @@ export function Fixture({ empty }: { empty: boolean }) {
         />
       </main>
       <Composer value={value} running onChange={setValue} onSend={() => {}} onStop={() => {}} />
-      <Footer model={MODEL} canReset onReset={() => {}} />
+      <Footer catalog={CATALOG} selection={SELECTION} onSelect={() => {}} canReset onReset={() => {}} />
       <div />
     </div>
   );

@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Chat } from "@/components/chat/chat";
-import { describeModel } from "@/lib/model";
+import { loadModelCatalog } from "@/lib/model";
 
 async function ActiveChat() {
-  // Stop prerendering here, so the active Provider and Model come from the
-  // running environment and not from the build.
+  // Stop prerendering here, so the active Provider and its Model catalog come
+  // from the running environment and not from the build.
   await connection();
-  const model = describeModel();
-  return <Chat model={model} />;
+  const catalog = await loadModelCatalog();
+  return <Chat catalog={catalog} />;
 }
 
 /**
