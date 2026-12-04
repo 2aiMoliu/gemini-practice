@@ -26,8 +26,8 @@ export function ModelLabel({ selection }: { selection: ModelConfig | null }) {
 const isCurrent = (entry: CatalogModel, selection: ModelConfig | null) =>
   selection?.provider === entry.provider && selection.modelId === entry.modelId;
 
-/** The vendor behind a Model id: `nvidia` in `nvidia/nemotron-3.5-lightning:free`. Null without a slash: Google's ids name no vendor. */
-function vendorOf(modelId: string): string | null {
+/** The author behind a Model id, as OpenRouter names it: `nvidia` in `nvidia/nemotron-3.5-lightning:free`. Null without a slash: Google's ids name no author. */
+function authorOf(modelId: string): string | null {
   const slash = modelId.indexOf("/");
   return slash === -1 ? null : modelId.slice(0, slash);
 }
@@ -49,28 +49,28 @@ export function ModelPicker({ catalog, selection, onSelect, defaultOpen = false 
   const headingIds = useId();
 
   // One group per Provider. In it, the default, then the rest clustered by
-  // vendor. A vendor is the id's prefix before the slash.
+  // author: the id's prefix before the slash.
   const groups = PROVIDER_ORDER.map((provider, groupIndex) => {
     const entries = catalog
       .map((entry, index) => ({ entry, index }))
       .filter(({ entry }) => entry.provider === provider);
     const [head, ...rest] = entries;
-    // Vendors are labelled only when there is more than one to tell apart.
-    const vendors = [
-      ...new Set(rest.map(({ entry }) => vendorOf(entry.modelId)).filter((v) => v !== null)),
+    // Authors are labelled only when there is more than one to tell apart.
+    const authors = [
+      ...new Set(rest.map(({ entry }) => authorOf(entry.modelId)).filter((a) => a !== null)),
     ];
-    const labelled = vendors.length > 1;
-    const vendorKeys = [...vendors, null];
+    const labelled = authors.length > 1;
+    const authorKeys = [...authors, null];
     return {
       provider,
       key: `${headingIds}-${groupIndex}`,
       head,
-      clusters: vendorKeys
-        .map((vendor, vendorIndex) => ({
-          vendor,
-          label: labelled && vendor !== null ? vendor : null,
-          key: `${headingIds}-${groupIndex}-${vendorIndex}`,
-          entries: rest.filter(({ entry }) => vendorOf(entry.modelId) === vendor),
+      clusters: authorKeys
+        .map((author, authorIndex) => ({
+          author,
+          label: labelled && author !== null ? author : null,
+          key: `${headingIds}-${groupIndex}-${authorIndex}`,
+          entries: rest.filter(({ entry }) => authorOf(entry.modelId) === author),
         }))
         .filter((cluster) => cluster.entries.length > 0),
     };
@@ -108,6 +108,10 @@ export function ModelPicker({ catalog, selection, onSelect, defaultOpen = false 
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       openList(event.key === "ArrowUp" ? catalog.length - 1 : undefined);
+    } else if (event.key === "Escape" && open) {
+      // The line keeps focus when opened by mouse; Escape still closes.
+      event.preventDefault();
+      close(false);
     }
   }
 

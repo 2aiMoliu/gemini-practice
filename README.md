@@ -28,7 +28,7 @@ The pick is kept in the browser (`localStorage`). It applies from the next Run a
 Optional overrides:
 
 - `AI_PROVIDER`: `google` or `openrouter`. Needed only when both keys are set.
-- `MODEL_ID`: any model id of the active Provider, for example `google/gemini-3.8-flash` or `anthropic/claude-sonnet-4.5` on OpenRouter. It is the entry the picker starts on when the visitor has not picked a Model. It applies to the active Provider alone.
+- `MODEL_ID`: any model id of the active Provider, for example `gemini-3.8-flash` on google (no prefix: the Gemini API takes the bare id) or `anthropic/claude-sonnet-4.5` on OpenRouter. It is the entry the picker starts on when the visitor has not picked a Model. It applies to the active Provider alone.
 
 Notes from testing:
 
@@ -38,7 +38,7 @@ Notes from testing:
 ## What this slice does
 
 - One Conversation per page load, kept in memory. The compose icon starts a new one.
-- The status line is the model picker: the Provider's catalog, grouped by Provider and, where ids name one, by vendor. Keyboard: Enter or an arrow opens, arrows move, Enter picks, Escape closes.
+- The status line is the model picker: the Provider's catalog, grouped by Provider and, where ids name one, by author (the prefix before the slash). Keyboard: Enter, Space or an arrow opens, arrows, Home and End move, Enter or Space picks, Escape or Tab closes.
 - The Agent loop runs in `src/app/api/chat/route.ts`, with a limit of 8 model steps per Run.
 - One demo tool, `get_current_time`, proves the loop: model step → tool call → tool result → model step.
 - A tool that fails returns its error to the Agent as the tool result. The Agent can recover or explain.

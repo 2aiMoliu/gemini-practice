@@ -27,7 +27,7 @@ All tokens are defined in `src/app/globals.css`. The shadcn-style names (`--back
 
 ## Type
 
-- **Newsreader**, a text serif with an optical-size axis, for everything that is said: replies at 18px/1.5, prompts at 16px, tool names at 15px, status at 13px.
+- **Newsreader**, a text serif with an optical-size axis, for everything that is said: replies at 18px/1.5, prompts at 16px, tool names at 15px, status at 13px, the picker's group headings at 11px.
 - **IBM Plex Mono** at 13px for code and raw tool data.
 - **Noto Sans JP, SC, KR, Arabic, Devanagari** for the placeholder lines in those scripts. Browsers download only the slice a line uses.
 
@@ -75,5 +75,5 @@ bun run design:snapshot http://localhost:3111/design-preview /tmp/preview.html
 - Learned: Tailwind v4 does not scan `node_modules`, so the stock components were half-styled until `@source` pointed at them. Any new component package needs the same line.
 - Learned: the placeholder was removed as text that did no work, and came back on request. A blank ruled line on a page without a title does not say what it is. One line that fades through languages does.
 - Learned: Google Fonts serves Noto Sans per language. The Japanese family has no Hangul and no simplified-only characters, so Chinese and Korean lines need their own families. Checked line by line before shipping.
-- Learned: a Model id names a vendor only when it has a prefix (`nvidia/…`). Google's ids have none, so vendor labels appear only where there is more than one to tell apart.
+- Learned: a Model id names an author (the prefix before the slash, `nvidia/…`) only on OpenRouter. Google's ids name none, so author labels appear only where there is more than one to tell apart.
 - Learned: a field that measures its own height must not allow scrolling until the text is taller than the cap. A root font size other than 16px makes line heights fractional, and a sub-pixel overflow drew a full scrollbar.

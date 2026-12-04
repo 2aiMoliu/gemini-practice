@@ -110,12 +110,12 @@ function languageModelFor(config: ModelConfig): LanguageModel {
  * visitor who picked a Model must learn that it did not answer.
  */
 export function resolveModel(selection?: unknown): ResolvedModel {
-  const picked = selection === undefined || selection === null;
-  if (!picked && !isModelConfig(selection)) {
-    throw new ModelConfigError("The model selection is not valid. Pick a model from the list.");
+  const noPick = selection === undefined || selection === null;
+  if (!noPick && !isModelConfig(selection)) {
+    throw new ModelConfigError("The model selection is not valid. Pick a model from the catalog.");
   }
 
-  const config = picked ? defaultModelConfig() : selection;
+  const config = noPick ? defaultModelConfig() : selection;
 
   if (!process.env[API_KEY[config.provider]]) {
     throw new ModelConfigError(

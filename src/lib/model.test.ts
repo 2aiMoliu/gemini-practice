@@ -64,16 +64,16 @@ describe("resolveModel", () => {
   });
 
   test("honors MODEL_ID as the default, on the active Provider only", () => {
-    env({ GEMINI_API_KEY: "g", OPENROUTER_API_KEY: "o", MODEL_ID: "google/gemini-3.8-pro-preview" });
+    env({ GEMINI_API_KEY: "g", OPENROUTER_API_KEY: "o", MODEL_ID: "gemini-3.8-pro-preview" });
 
-    expect(resolveModel().modelId).toBe("google/gemini-3.8-pro-preview");
+    expect(resolveModel().modelId).toBe("gemini-3.8-pro-preview");
   });
 
   test("names MODEL_ID as the default of the active Provider alone", () => {
-    env({ GEMINI_API_KEY: "g", OPENROUTER_API_KEY: "o", MODEL_ID: "google/gemini-3.8-pro-preview" });
+    env({ GEMINI_API_KEY: "g", OPENROUTER_API_KEY: "o", MODEL_ID: "gemini-3.8-pro-preview" });
 
     expect(defaultModelIds()).toEqual({
-      google: "google/gemini-3.8-pro-preview",
+      google: "gemini-3.8-pro-preview",
       openrouter: "openrouter/free",
     });
   });
