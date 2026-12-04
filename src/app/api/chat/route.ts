@@ -26,13 +26,17 @@ function toErrorText(error: unknown): string {
 }
 
 export async function POST(req: Request) {
-  const { messages } = (await req.json()) as { messages: ChatMessage[] };
+  // `model` is the visitor's pick from the model picker. Absent: the default.
+  const { messages, model } = (await req.json()) as {
+    messages: ChatMessage[];
+    model?: unknown;
+  };
 
   const stream = createUIMessageStream<ChatMessage>({
     execute: async ({ writer }) => {
       let resolved;
       try {
-        resolved = resolveModel();
+        resolved = resolveModel(model);
       } catch (error) {
         // Configuration errors reach the user as an error Message, not a 500.
         writer.write({
