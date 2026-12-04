@@ -28,6 +28,10 @@ _Avoid_: LLM, engine
 The service that serves a Model. One Model can be served by more than one Provider.
 _Avoid_: vendor, backend, API
 
+**Model catalog**:
+The set of Models a Provider currently offers to this app. The UI picker offers the catalog of each usable Provider.
+_Avoid_: model list, dropdown options
+
 **Tool**:
 A capability the Agent can call during a Run. A tool call has a request from the Agent and a result given back to it.
 _Avoid_: function, plugin, action
