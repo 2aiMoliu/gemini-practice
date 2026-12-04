@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChat } from "@ai-sdk/react";
 import type { ChatMessage } from "@/lib/chat-types";
-import { reconcileSelection, type ModelCatalog, type ModelConfig } from "@/lib/model-catalog";
+import {
+  listingFailedFor,
+  reconcileSelection,
+  type ModelCatalog,
+  type ModelConfig,
+} from "@/lib/model-catalog";
 import { Composer } from "./composer";
 import { Conversation } from "./conversation";
 import { Footer } from "./footer";
@@ -81,14 +86,20 @@ export function Chat({ catalog }: { catalog: ModelCatalog }) {
 
   const endRef = useStickToEnd([messages, error]);
 
-  // A stale stored pick is replaced by what it resolved to, the default. Only
-  // an existing stored value is replaced: on the first render the snapshot is
-  // still the server's null, and nothing must be written then.
+  // A stale stored pick is replaced by what it resolved to, the default. Two
+  // guards: on the first render the snapshot is still the server's null, and
+  // nothing must be written then; and a failed listing offers the default
+  // alone, which is no proof the pick is gone.
   useEffect(() => {
-    if (selection && stored !== null && stored !== JSON.stringify(selection)) {
+    if (
+      selection &&
+      stored !== null &&
+      !listingFailedFor(catalog, selection.provider) &&
+      stored !== JSON.stringify(selection)
+    ) {
       storeSelection(selection);
     }
-  }, [selection, stored]);
+  }, [selection, stored, catalog]);
 
   function send() {
     const text = input.trim();

@@ -4,6 +4,7 @@ import {
   assembleModelCatalog,
   chatGoogleModels,
   freeOpenRouterModels,
+  listingFailedFor,
   reconcileSelection,
   type ModelConfig,
   type ProviderId,
@@ -82,7 +83,7 @@ describe("assembleModelCatalog", () => {
     expect(catalog[1].isDefault).toBe(false);
   });
 
-  test("offers a Provider whose listing failed as its default alone", () => {
+  test("offers a Provider whose listing failed as its default alone, marked as such", () => {
     const catalog = assembleModelCatalog({
       usable: ["openrouter"],
       defaults,
@@ -90,8 +91,14 @@ describe("assembleModelCatalog", () => {
     });
 
     expect(catalog).toEqual([
-      { provider: "openrouter", modelId: "openrouter/free", isDefault: true },
+      { provider: "openrouter", modelId: "openrouter/free", isDefault: true, listingFailed: true },
     ]);
+  });
+
+  test("lists a healthy Provider's default as listed", () => {
+    const catalog = assembleModelCatalog({ usable: ["google"], defaults, listed: { google: [] } });
+
+    expect(catalog[0].listingFailed).toBe(false);
   });
 
   test("lists a default once when the listing also contains it", () => {
@@ -106,6 +113,7 @@ describe("assembleModelCatalog", () => {
       provider: "openrouter",
       modelId: "nvidia/nemotron-3.5-lightning:free",
       isDefault: true,
+      listingFailed: false,
     });
   });
 
@@ -159,5 +167,24 @@ describe("reconcileSelection", () => {
 
   test("is null when no Provider is usable", () => {
     expect(reconcileSelection({ provider: "google", modelId: "gemini-3.8-flash" }, [])).toBeNull();
+  });
+});
+
+// A listing that timed out offers the default alone. That is no proof the
+// visitor's stored Model is gone, so it must never replace the stored pick.
+describe("listingFailedFor", () => {
+  const degraded = assembleModelCatalog({
+    usable: ["google", "openrouter"],
+    defaults: { google: "gemini-3.8-flash", openrouter: "openrouter/free" },
+    listed: { google: ["gemini-3.8-pro"], openrouter: null },
+  });
+
+  test("is true for the Provider whose listing failed", () => {
+    expect(listingFailedFor(degraded, "openrouter")).toBe(true);
+  });
+
+  test("is false for a Provider whose listing succeeded, or one not in the catalog", () => {
+    expect(listingFailedFor(degraded, "google")).toBe(false);
+    expect(listingFailedFor([], "google")).toBe(false);
   });
 });

@@ -19,6 +19,8 @@ export interface ModelConfig {
 export interface CatalogModel extends ModelConfig {
   /** The entry a visitor starts on when they have not picked a Model. */
   isDefault: boolean;
+  /** The Provider's listing failed, so the catalog offers its default alone. */
+  listingFailed: boolean;
 }
 
 /**
@@ -77,9 +79,19 @@ export function assembleModelCatalog(source: ModelCatalogSource): ModelCatalog {
         provider,
         modelId,
         isDefault: index === 0,
+        listingFailed: source.listed[provider] === null,
       }));
     },
   );
+}
+
+/**
+ * Whether the Provider's listing failed. The catalog then offers its default
+ * alone, which proves nothing about the Provider's other Models: a stored pick
+ * of that Provider must be kept, not replaced by the default.
+ */
+export function listingFailedFor(catalog: ModelCatalog, provider: ProviderId): boolean {
+  return catalog.some((entry) => entry.provider === provider && entry.listingFailed);
 }
 
 /** True when the value is shaped like a Model the app can name. */
