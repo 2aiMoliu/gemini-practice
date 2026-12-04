@@ -70,7 +70,7 @@ function Answer({ message, streaming }: { message: ChatMessage; streaming: boole
       ? group.text !== ""
       : group.part.type === SPEC_DATA_PART_TYPE,
   );
-  // A running node already shows that the Agent works. The caret takes over
+  // A running node already shows that the Agent works. The dots take over
   // when the node is done and no text has started yet.
   const hasRunningTool = message.parts.some(
     (part) => isToolPart(part) && part.state !== "output-available" && part.state !== "output-error",
@@ -108,8 +108,11 @@ function Answer({ message, streaming }: { message: ChatMessage; streaming: boole
 
       {streaming && !hasWritten && !hasRunningTool && (
         <p className="text-[1.125rem] leading-[1.5]">
-          <span className="caret" aria-hidden />
-          <span className="sr-only">Thinking</span>
+          <span className="run-dots" aria-hidden>
+            <span className="run-dot" />
+            <span className="run-dot" />
+          </span>
+          <span className="sr-only">Working</span>
         </p>
       )}
 

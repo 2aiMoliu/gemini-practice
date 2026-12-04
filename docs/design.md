@@ -7,7 +7,7 @@ The interface for one person watching an agent work: think, call a tool, answer,
 1. **The page is the transcript.** No bubbles, cards, header or title. Replies are typeset text.
 2. **Structure only when there is structure.** A Run that called tools leaves a thin rail with one node per call. A plain reply is just text.
 3. **Monochrome until something is wrong.** The only color is the error red.
-4. **Motion only where something is alive.** The caret, a running node.
+4. **Motion only where something is alive.** The run dots, a running node.
 5. **Words only when they do a job.** Controls are icons with labels for assistive technology. A tool call shows its name and nothing more until it is opened.
 
 ## Tokens
